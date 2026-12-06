@@ -7,23 +7,44 @@ import { Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { Spinner } from "@/components/ui";
 import "./admin-shell.css";
+import "./accounts/accounts-modern.css";
 import "./sidebar.css";
 
 const NAV = [
-  { href: "/dashboard", label: "Overview", icon: HomeIcon },
+  { href: "/dashboard", label: "Dashboard", icon: HomeIcon },
+  { href: "/dashboard/accounts", label: "Accounts", icon: UsersIcon },
   { href: "/dashboard/catalog", label: "Products", icon: BoxIcon },
   { href: "/dashboard/catalog/categories", label: "Categories", icon: TagIcon },
   { href: "/dashboard/inventory", label: "Inventory", icon: StackIcon },
   { href: "/dashboard/orders", label: "Orders", icon: OrdersIcon },
-  { href: "/dashboard/accounts", label: "Accounts", icon: UsersIcon },
   { href: "/dashboard/accounts?role=DISTRIBUTOR", label: "Credit", icon: CreditIcon },
   { href: "/dashboard/settlements", label: "Settlements", icon: MoneyIcon },
   { href: "/dashboard/diary", label: "Diary", icon: DiaryIcon },
 ];
 
-// "Accounts" and "Credit" both point at /dashboard/accounts (Credit pre-filters by role via
-// a query param); an item with a `role` param is only active when that param matches, so the
-// two never highlight together.
+const EXTERNAL_DASHBOARDS = [
+  { href: "https://business.phonepe.com/dashboard", label: "PhonePe", logo: "/brands/phonepe.png" },
+  { href: "https://telemetry.betterstack.com/", label: "Better Stack", logo: "/brands/better-stack.svg" },
+] as const;
+
+function getPageHeader(pathname: string) {
+  if (pathname === "/dashboard") return { title: "Admin dashboard", description: "Store activity, accounts, orders, and payments at a glance." };
+  if (pathname.startsWith("/dashboard/accounts/") && pathname.endsWith("/credit")) return { title: "Distributor credit", description: "Limits, repayments, and credit history." };
+  if (pathname.startsWith("/dashboard/accounts/users")) return { title: "Users", description: "Customer accounts and status." };
+  if (pathname.startsWith("/dashboard/accounts/distributors")) return { title: "Distributors", description: "Distributor accounts and onboarding." };
+  if (pathname.startsWith("/dashboard/accounts")) return { title: "Accounts", description: "Manage people with access to NexaShopping." };
+  if (pathname.startsWith("/dashboard/catalog/categories")) return { title: "Categories", description: "Organize the product catalog." };
+  if (pathname.startsWith("/dashboard/catalog")) return { title: "Products", description: "Manage catalog items and pricing." };
+  if (pathname.startsWith("/dashboard/inventory")) return { title: "Inventory", description: "Review stock across distributors." };
+  if (pathname.startsWith("/dashboard/orders")) return { title: "Orders", description: "Track purchases and fulfillment." };
+  if (pathname.startsWith("/dashboard/settlements")) return { title: "Settlements", description: "Review distributor payouts." };
+  if (pathname.startsWith("/dashboard/diary")) return { title: "Diary", description: "Manage installment collections." };
+  if (pathname.startsWith("/dashboard/profile")) return { title: "Profile", description: "Manage your admin account." };
+  return { title: "Admin workspace", description: "Manage NexaShopping." };
+}
+
+// Credit keeps the original role-filtered accounts route; the Accounts group has dedicated
+// Users and Distributors routes. The query param keeps Credit active only on its own view.
 function navActive(pathname: string, href: string, currentRole: string | null) {
   const [base, query] = href.split("?");
   if (base === "/dashboard") return pathname === base;
@@ -46,6 +67,7 @@ function NavLinks({ items, pathname, mobile, onNavigate }: Readonly<{
   return (
     <>
       {items.map((item) => {
+        if (item.href === "/dashboard/accounts") return <AccountsNavGroup key={`${item.href}:${pathname}`} pathname={pathname} creditActive={currentRole === "DISTRIBUTOR" && pathname === "/dashboard/accounts"} mobile={mobile} onNavigate={onNavigate} />;
         const active = navActive(pathname, item.href, currentRole);
         const Icon = item.icon;
         return (
@@ -56,6 +78,26 @@ function NavLinks({ items, pathname, mobile, onNavigate }: Readonly<{
         );
       })}
     </>
+  );
+}
+
+function AccountsNavGroup({ pathname, creditActive, mobile, onNavigate }: { pathname: string; creditActive: boolean; mobile: boolean; onNavigate?: () => void }) {
+  const [open, setOpen] = useState(pathname.startsWith("/dashboard/accounts"));
+  const active = pathname.startsWith("/dashboard/accounts") && !creditActive;
+  const groupId = mobile ? "admin-accounts-mobile" : "admin-accounts-desktop";
+
+  return (
+    <div className="admin-sidebar__group">
+      <button type="button" aria-expanded={open} aria-controls={groupId} onClick={() => setOpen((current) => !current)} className={`admin-sidebar__link admin-sidebar__group-trigger ${active ? "is-active" : ""}`}>
+        <UsersIcon className={mobile ? "h-5 w-5" : "h-4 w-4"} />
+        <span>Accounts</span>
+        <ChevronDownIcon className={`admin-sidebar__chevron ${open ? "is-open" : ""}`} />
+      </button>
+      {open && <div id={groupId} className="admin-sidebar__subnav">
+        <Link href="/dashboard/accounts/users" onClick={onNavigate} aria-current={pathname === "/dashboard/accounts/users" ? "page" : undefined} className={`admin-sidebar__sublink ${pathname === "/dashboard/accounts/users" ? "is-active" : ""}`}>Users</Link>
+        <Link href="/dashboard/accounts/distributors" onClick={onNavigate} aria-current={pathname === "/dashboard/accounts/distributors" ? "page" : undefined} className={`admin-sidebar__sublink ${pathname === "/dashboard/accounts/distributors" ? "is-active" : ""}`}>Distributors</Link>
+      </div>}
+    </div>
   );
 }
 
@@ -103,6 +145,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const displayName = account?.name?.trim() || account?.email || "Admin";
   const profileInitial = displayName.charAt(0).toUpperCase();
   const navItems = account?.role === "ADMIN" ? NAV : NAV.filter((item) => item.href !== "/dashboard/diary");
+  const pageHeader = getPageHeader(pathname);
 
   return (
     <div className="admin-shell flex h-screen w-full min-w-0 flex-1 overflow-hidden">
@@ -112,56 +155,61 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div><span>Nexa<span>Shopping</span></span><small>Admin workspace</small></div>
         </div>
         <nav className="admin-sidebar__nav">
-          <p className="admin-sidebar__label">Workspace</p>
           <Suspense fallback={<NavFallback items={navItems} mobile={false} />}>
             <NavLinks items={navItems} pathname={pathname} mobile={false} />
           </Suspense>
         </nav>
         <div className="admin-sidebar__footer">
-          <div className="admin-sidebar__account">
-            <Link href="/dashboard/profile" className="admin-sidebar__account-link">
-              <span className="admin-sidebar__account-avatar">{profileInitial}</span>
-              <span className="admin-sidebar__account-copy"><strong>{displayName}</strong><small>{account?.email ?? "Admin"}</small></span>
-            </Link>
-            <button type="button" onClick={handleLogout} disabled={signingOut} aria-label="Log out"><CloseIcon className="h-4 w-4" /></button>
-          </div>
+          <button type="button" onClick={() => void handleLogout()} disabled={signingOut} className="admin-sidebar__logout"><LogoutIcon className="h-4 w-4" />{signingOut ? "Signing out…" : "Log out"}</button>
         </div>
       </aside>
 
       <div className="admin-shell__content flex h-screen min-h-0 w-full min-w-0 flex-1 flex-col">
-        <header className="admin-shell__header flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5">
-          <div className="flex items-center gap-2.5 sm:hidden">
-            <button type="button" onClick={() => setMobileMenuOpen((open) => !open)} aria-expanded={mobileMenuOpen} aria-controls="admin-mobile-nav" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-ink transition-colors hover:bg-canvas">
-              <span className="sr-only">{mobileMenuOpen ? "Close navigation" : "Open navigation"}</span>
-              {mobileMenuOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
-            </button>
-            <Image src="/logo.png" alt="" width={24} height={23} className="h-6 w-auto" />
+        <header className="admin-shell__header flex min-h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:gap-4 sm:px-5 sm:py-0">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2.5 sm:hidden">
+              <button type="button" onClick={() => setMobileMenuOpen((open) => !open)} aria-expanded={mobileMenuOpen} aria-controls="admin-mobile-nav" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-ink transition-colors hover:bg-canvas">
+                <span className="sr-only">{mobileMenuOpen ? "Close navigation" : "Open navigation"}</span>
+                {mobileMenuOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
+              </button>
+              <Image src="/logo.png" alt="" width={24} height={23} className="h-6 w-auto" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold tracking-tight text-ink sm:text-base">{pageHeader.title}</p>
+              <p className="hidden max-w-2xl truncate text-xs text-ink-soft sm:block">{pageHeader.description}</p>
+            </div>
           </div>
-          <div className="hidden text-sm text-ink-soft sm:block" />
-          <div className="flex items-center gap-4">
-            <a
-              href="https://business.phonepe.com/dashboard"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden rounded-md border border-brand/30 bg-brand/5 px-3 py-1.5 text-sm font-medium text-brand transition-colors hover:bg-brand/10 sm:inline-flex"
-            >
-              PhonePe dashboard ↗
-            </a>
-          </div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4"><nav aria-label="External dashboards" className="flex items-center gap-2">
+            {EXTERNAL_DASHBOARDS.map((dashboard) => (
+              <a
+                key={dashboard.href}
+                href={dashboard.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${dashboard.label} dashboard in a new tab`}
+                className="admin-shell__external-link inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:border-brand/30 hover:bg-brand/5 sm:px-3"
+              >
+                <Image src={dashboard.logo} alt="" width={20} height={20} className="h-5 w-5 object-contain" />
+                <span className="hidden sm:inline">{dashboard.label}</span>
+                <span aria-hidden className="hidden text-xs text-ink-soft sm:inline">↗</span>
+              </a>
+            ))}
+          </nav>
+          <Link href="/dashboard/profile" aria-label={`Open profile for ${displayName}`} title={displayName} className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-brand/10 text-sm font-semibold text-brand transition hover:ring-2 hover:ring-brand/20">
+            {account?.avatarUrl ? <Image src={account.avatarUrl} alt="" width={36} height={36} unoptimized className="h-full w-full object-cover" /> : profileInitial}
+          </Link></div>
         </header>
         <>
           <button type="button" aria-label="Close navigation" onClick={() => setMobileMenuOpen(false)} className={`fixed inset-0 z-40 bg-black/25 transition-opacity sm:hidden ${mobileMenuOpen ? "opacity-100" : "pointer-events-none opacity-0"}`} />
           <div id="admin-mobile-nav" className={`admin-mobile-drawer fixed inset-y-0 left-0 z-50 flex h-screen w-[min(82vw,320px)] flex-col overflow-hidden px-4 py-5 shadow-2xl transition-transform duration-300 ease-out sm:hidden ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
             <div className="admin-mobile-drawer__head"><div><strong>Nexa<span>Shopping</span></strong><small>Admin workspace</small></div><button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation"><CloseIcon className="h-5 w-5" /></button></div>
             <nav className="admin-sidebar__nav admin-sidebar__nav--mobile">
-              <p className="admin-sidebar__label">Workspace</p>
               <Suspense fallback={<NavFallback items={navItems} mobile />}>
                 <NavLinks items={navItems} pathname={pathname} mobile onNavigate={() => setMobileMenuOpen(false)} />
               </Suspense>
             </nav>
             <div className="admin-sidebar__footer admin-sidebar__footer--mobile">
-              <Link href="/dashboard/profile" onClick={() => setMobileMenuOpen(false)} className={`admin-sidebar__link ${pathname === "/dashboard/profile" ? "is-active" : ""}`}><UserIcon className="h-5 w-5" />My profile</Link>
-              <button type="button" onClick={() => { setMobileMenuOpen(false); void handleLogout(); }} disabled={signingOut} className="admin-sidebar__logout"><CloseIcon className="h-4 w-4" />{signingOut ? "Signing out…" : "Log out"}</button>
+              <button type="button" onClick={() => { setMobileMenuOpen(false); void handleLogout(); }} disabled={signingOut} className="admin-sidebar__logout"><LogoutIcon className="h-4 w-4" />{signingOut ? "Signing out…" : "Log out"}</button>
             </div>
           </div>
         </>
@@ -177,6 +225,19 @@ function CloseIcon({ className }: { className?: string }) {
       <path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
     </svg>
   );
+}
+
+function LogoutIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
+      <path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10" strokeLinecap="round" />
+      <path d="M13 7.5 18 12l-5 4.5M18 12H8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon({ className }: { className?: string }) {
+  return <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className={className} aria-hidden="true"><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
 function MenuIcon({ className }: { className?: string }) {
@@ -269,13 +330,4 @@ function CreditIcon({ className }: { className?: string }) {
 
 function DiaryIcon({ className }: { className?: string }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className}><rect x="5" y="3.5" width="15" height="17" rx="2" /><path d="M9 3.5v17M12 9h5M12 13h5M12 17h3" strokeLinecap="round" /></svg>;
-}
-
-function UserIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className}>
-      <circle cx="12" cy="8.5" r="3.5" />
-      <path d="M4.5 20c0-3.6 3-6.5 7.5-6.5s7.5 2.9 7.5 6.5" strokeLinecap="round" />
-    </svg>
-  );
 }

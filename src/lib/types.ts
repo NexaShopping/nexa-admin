@@ -320,6 +320,30 @@ export interface AccountSummary {
   } | null;
 }
 
+export interface AccountDetail extends AccountSummary {
+  referredBy: { name: string | null; businessName: string | null } | null;
+  referredCustomerCount: number | null;
+}
+
+export interface DistributorSummary {
+  customers: { linked: number; active: number; referred: number; distributorsReferred: number };
+  inventory: { products: number; onHandUnits: number; availableUnits: number };
+  orders: { purchases: number; paidPurchaseValue: string; sales: number; paidSalesValue: string };
+  credit: { status: "ACTIVE" | "SUSPENDED"; termDays: number; limit: string; balance: string; available: string; overdueCount: number; overdueAmount: string } | null;
+  settlements: {
+    held: { count: number; amount: string };
+    payable: { count: number; amount: string };
+    paid: { count: number; amount: string };
+    payouts: { count: number; amount: string };
+  };
+  diary: {
+    pending: { count: number; amount: string };
+    approved: { count: number; amount: string };
+    rejected: { count: number; amount: string };
+    reversed: { count: number; amount: string };
+  };
+}
+
 export interface CreateDistributorBody {
   name: string;
   email: string;
@@ -329,6 +353,12 @@ export interface CreateDistributorBody {
   referredByAccountId?: string;
   status?: "PENDING" | "ACTIVE";
   credit?: { enabled: boolean; limit: string };
+}
+
+export interface CreateUserBody {
+  name: string;
+  phone: string;
+  referredByAccountId?: string;
 }
 
 export type CreditAccountStatus = "ACTIVE" | "SUSPENDED";

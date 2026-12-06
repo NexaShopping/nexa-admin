@@ -1,10 +1,19 @@
 .admin-shell { background:#faf7f3; color:#2b211d; }
-.admin-shell__header { border-color:#eadfd7; background:rgba(255,253,249,.94); }
-.admin-shell__header > div:last-child { font-family:Manrope,system-ui,sans-serif; }
-.admin-shell__header a,.admin-shell__header button { border-radius:9px; font-size:11px; }
+.admin-shell__header { border-color:#e6e2da; background:#fff; }
+.admin-shell__external-link { border-radius:9px; font-size:11px; }
 .admin-shell__main { background:#faf7f3; }
 .admin-shell__main > :is(.admin-catalog,.admin-categories,.admin-product-detail,.admin-dashboard) { width:100%; max-width:1440px; margin-inline:auto; }
+.account-dialog { scrollbar-width:none; -ms-overflow-style:none; }
+.account-dialog::-webkit-scrollbar { display:none; }
+.account-success-icon { animation:account-success-pop .45s cubic-bezier(.2,1.4,.4,1) both; }
+.account-success-check { stroke-dasharray:32; stroke-dashoffset:32; animation:account-success-draw .4s ease-out .25s forwards; }
+@keyframes account-success-pop { from { opacity:0; transform:scale(.65); } to { opacity:1; transform:scale(1); } }
+@keyframes account-success-draw { to { stroke-dashoffset:0; } }
+@media (prefers-reduced-motion:reduce) {
+  .account-success-icon,.account-success-check { animation:none; }
+  .account-success-check { stroke-dashoffset:0; }
+}
 @media (max-width:767px) {
   .admin-shell__main { padding:18px 14px; }
-  .admin-shell__header { height:58px; padding-inline:14px; }
+  .admin-shell__header { min-height:64px; padding-inline:14px; }
 }

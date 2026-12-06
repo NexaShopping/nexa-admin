@@ -33,14 +33,11 @@ export function mergeProductImageFiles(existing: File[], incoming: File[]) {
 export function ProductMediaPicker({ files, primaryIndex, onChange, onReviewed }: ProductMediaPickerProps) {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(0);
+  const activePreviewIndex = Math.min(previewIndex, Math.max(0, files.length - 1));
   const [error, setError] = useState<string | null>(null);
   const previews = useMemo(() => files.map((file) => ({ file, url: URL.createObjectURL(file) })), [files]);
 
   useEffect(() => () => previews.forEach((preview) => URL.revokeObjectURL(preview.url)), [previews]);
-  useEffect(() => {
-    setPreviewIndex((current) => (files.length ? Math.min(current, files.length - 1) : 0));
-  }, [files.length]);
-
   function selectFiles(event: React.ChangeEvent<HTMLInputElement>) {
     const incoming = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -89,7 +86,7 @@ export function ProductMediaPicker({ files, primaryIndex, onChange, onReviewed }
           <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3 sm:grid-cols-[92px_minmax(0,1fr)] sm:gap-4">
             <div className="order-2 flex gap-2 overflow-x-auto sm:order-1 sm:block sm:space-y-2">
               {previews.map(({ file, url }, index) => (
-                <button key={`${file.name}-${file.lastModified}`} type="button" aria-label={`Preview ${file.name}`} onClick={() => setPreviewIndex(index)} className={`relative block h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-surface-container-lowest transition sm:h-[84px] sm:w-[84px] ${index === previewIndex ? "border-primary ring-2 ring-primary/25" : "border-outline-variant hover:border-primary/60"}`}>
+                <button key={`${file.name}-${file.lastModified}`} type="button" aria-label={`Preview ${file.name}`} onClick={() => setPreviewIndex(index)} className={`relative block h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-surface-container-lowest transition sm:h-[84px] sm:w-[84px] ${index === activePreviewIndex ? "border-primary ring-2 ring-primary/25" : "border-outline-variant hover:border-primary/60"}`}>
                   <Image src={url} alt="" fill unoptimized className="object-cover" />
                   {index === primaryIndex && <span className="absolute inset-x-0 bottom-0 bg-primary/90 px-1 py-0.5 text-[9px] font-semibold text-on-primary">PRIMARY</span>}
                 </button>
@@ -97,10 +94,10 @@ export function ProductMediaPicker({ files, primaryIndex, onChange, onReviewed }
             </div>
             <div className="order-1 min-w-0 sm:order-2">
               <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
-                {previews[previewIndex] && <Image src={previews[previewIndex].url} alt={previews[previewIndex].file.name} fill unoptimized className="object-contain" />}
-                <span className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">{previewIndex === primaryIndex ? "Primary image" : "Product preview"}</span>
+                {previews[activePreviewIndex] && <Image src={previews[activePreviewIndex].url} alt={previews[activePreviewIndex].file.name} fill unoptimized className="object-contain" />}
+                <span className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">{activePreviewIndex === primaryIndex ? "Primary image" : "Product preview"}</span>
               </div>
-              <div className="mt-2 flex items-center justify-between gap-2 text-xs text-on-surface-variant"><span className="truncate">{previews[previewIndex]?.file.name}</span><button type="button" className="shrink-0 font-medium text-primary hover:opacity-80" onClick={() => setReviewOpen(true)}>Review &amp; arrange</button></div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-xs text-on-surface-variant"><span className="truncate">{previews[activePreviewIndex]?.file.name}</span><button type="button" className="shrink-0 font-medium text-primary hover:opacity-80" onClick={() => setReviewOpen(true)}>Review &amp; arrange</button></div>
             </div>
           </div>
         </div>

@@ -18,7 +18,7 @@ export function DistributorPicker({
 
   return (
     <div>
-      <Input placeholder="Search distributors by name or phone…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Input aria-label="Search distributors by name or phone" placeholder="Search distributors by name or phone…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
       {selectedLabel && (
         <p className="mt-1.5 text-xs text-brand">
           Selected: <span className="font-medium">{selectedLabel}</span>

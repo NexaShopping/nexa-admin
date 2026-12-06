@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Keep every admin scroll area usable while hiding its visual scrollbar. */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; }
+
 :root {
   --canvas: #f6f5f3; /* app background */
   --surface: #ffffff; /* cards, bars */

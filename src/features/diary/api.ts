@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { diaryDateBounds } from "./date-filter";
 
@@ -31,6 +31,7 @@ export interface DiaryEntry {
   currency: "INR";
   cashReceivedAt: string;
   createdAt: string;
+  updatedAt: string;
   status: DiaryStatus;
   notes: string | null;
   reason: string | null;
@@ -45,12 +46,21 @@ export interface DiaryOverview {
   approvedEntryCount: number;
   pendingCount: number;
   recentEntries: DiaryEntry[];
+  month: string;
+  today: string;
+  monthlyApprovedTotal: string;
+  monthlyPendingTotal: string;
+  monthlyReversedTotal: string;
+  monthlyCollections: { date: string; amount: string; count: number; pendingAmount: string; pendingCount: number; reversedAmount: string; reversedCount: number }[];
+  monthlyRecordCounts: { added: number; newDairies: number; pending: number; approved: number; reversed: number; rejected: number };
+  dueDates: { date: string; customers: (DiaryPerson & { startedAt: string })[] }[];
 }
 
 export interface DiaryFilters {
   page: number;
   limit: number;
   status?: DiaryStatus;
+  query?: string;
   customerAccountId?: string;
   distributorAccountId?: string;
   from?: string;
@@ -72,8 +82,13 @@ export function diaryQueryString(filters: object): string {
   return params.toString();
 }
 
-export function useDiaryOverview() {
-  return useQuery({ queryKey: ["diary", "overview"], queryFn: () => api.get<DiaryOverview>("/diary/admin/overview") });
+export function useDiaryOverview(month: string | null = null) {
+  return useQuery({
+    queryKey: ["diary", "overview", month ?? "current"],
+    queryFn: () => api.get<DiaryOverview>(`/diary/admin/overview${month ? `?month=${encodeURIComponent(month)}` : ""}`),
+    placeholderData: (previous) => previous,
+    refetchInterval: 5 * 60_000,
+  });
 }
 
 export function useDiaryEntries(filters: DiaryFilters) {
@@ -84,11 +99,13 @@ export function useDiaryEntries(filters: DiaryFilters) {
   });
 }
 
-export function useDiaryCustomers(query: string) {
-  return useQuery({
-    queryKey: ["diary", "customers", query],
-    queryFn: () => api.getPage<{ customers: (DiaryPerson & { status: string })[] }>(`/diary/admin/customers?${diaryQueryString({ query, page: 1, limit: 20 })}`),
-    enabled: query.trim().length >= 2,
+export function useDiaryCustomerSuggestions(query: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ["diary", "customer-suggestions", query.trim()],
+    initialPageParam: 1,
+    enabled,
+    queryFn: ({ pageParam }) => api.getPage<{ customers: (DiaryPerson & { status: string })[] }>(`/diary/admin/customers?${diaryQueryString({ query: query.trim() || undefined, page: pageParam, limit: 20 })}`) as Promise<{ data: { customers: (DiaryPerson & { status: string })[] }; meta?: DiaryPageMeta }>,
+    getNextPageParam: (lastPage) => lastPage.meta && lastPage.meta.page < lastPage.meta.totalPages ? lastPage.meta.page + 1 : undefined,
   });
 }
 
