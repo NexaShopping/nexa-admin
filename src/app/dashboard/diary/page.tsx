@@ -90,7 +90,7 @@ export default function DiaryPage() {
       {overview.isLoading ? <div className="diary-loading"><Spinner className="h-5 w-5" /></div> : overview.isError ? (
         <ErrorState message={overview.error instanceof Error ? overview.error.message : "Could not load diary overview"} onRetry={() => void overview.refetch()} />
       ) : overview.data && (
-        <div className="diary-top-grid"><InstallmentCalendar key={overview.data.month} overview={overview.data} loading={overview.isFetching} onMonthChange={setSelectedMonth} onOpenHistory={setHistoryId} /><MonthlyCollections key={overview.data.month} overview={overview.data} /><MonthlyRecords overview={overview.data} /></div>
+        <div className="diary-top-grid"><InstallmentCalendar key={`calendar-${overview.data.month}`} overview={overview.data} loading={overview.isFetching} onMonthChange={setSelectedMonth} onOpenHistory={setHistoryId} /><MonthlyCollections key={`collections-${overview.data.month}`} overview={overview.data} /><MonthlyRecords overview={overview.data} /></div>
       )}
 
       <div className="diary-action-grid">
@@ -188,7 +188,7 @@ function CreateEntry({ customerSearch, addedUserName, onAddAccount, onClose, onR
   const create = useCreateDiaryEntry();
   const [customer, setCustomer] = useState<DiaryPerson | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
-  const [amount, setAmount] = useState("");
+  const amount = "1000.00";
   const [receivedAt, setReceivedAt] = useState(initialIstDateTime);
   const [dateBounds] = useState(() => {
     const now = new Date();
@@ -208,7 +208,7 @@ function CreateEntry({ customerSearch, addedUserName, onAddAccount, onClose, onR
 
   function prepare(event: FormEvent) {
     event.preventDefault();
-    if (customer && Number(amount) >= 1000 && Number(amount) <= 5000 && receivedAt) {
+    if (customer && receivedAt) {
       requestKey.current = crypto.randomUUID();
       setConfirming(true);
     }
@@ -240,7 +240,7 @@ function CreateEntry({ customerSearch, addedUserName, onAddAccount, onClose, onR
             <div className="diary-customer-search"><div className="diary-customer-search__heading"><label>Customer</label><div className="diary-create__account-shortcut"><button type="button" aria-expanded={showAccountMenu} aria-haspopup="menu" onClick={() => setShowAccountMenu((open) => !open)}><span aria-hidden="true">+</span> Add User/Distributor <span aria-hidden="true">⌄</span></button>{showAccountMenu && <div role="menu"><button type="button" role="menuitem" onClick={() => onAddAccount("user")}>Add User</button><button type="button" role="menuitem" onClick={() => onAddAccount("distributor")}>Add Distributor</button></div>}</div></div>{addedUserName && !customer && <p className="diary-create__added-user" role="status">{addedUserName} was added. Select them below to start the diary.</p>}<DiaryCustomerSelect value={customer} onChange={setCustomer} initialSearch={customerSearch ?? ""} initiallyOpen={customerSearch !== null} />
               {customer && <p className="diary-create__status" role="status">{history.isLoading ? "Checking this customer’s diary…" : history.isError ? "Could not check existing diary records. You can still record a cash receipt." : hasEntries ? "This customer already has diary entries. This receipt will add another." : "No diary entries yet. This receipt will start their diary."}</p>}
             </div>
-            <div><label htmlFor="diary-amount">Amount (INR)</label><Input id="diary-amount" type="number" min="1000" max="5000" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="2000.00" aria-describedby="diary-amount-help" required /><small id="diary-amount-help" className="diary-field-note">Enter ₹1,000–₹5,000 for this cash receipt.</small></div>
+            <div><label htmlFor="diary-amount">Monthly amount (INR)</label><Input id="diary-amount" value={amount} readOnly aria-describedby="diary-amount-help" /><small id="diary-amount-help" className="diary-field-note">One ₹1,000 collection per entry.</small></div>
             <div><label htmlFor="diary-date">Cash received (IST)</label><Input id="diary-date" type="datetime-local" value={receivedAt} min={dateBounds.min} max={dateBounds.max} onChange={(event) => setReceivedAt(event.target.value)} aria-describedby="diary-date-help" required /><small id="diary-date-help" className="diary-field-note">Use the actual receipt time, within the last 30 days.</small></div>
             <div className="diary-create__note"><label htmlFor="diary-note">Note (optional)</label><Input id="diary-note" value={notes} maxLength={500} onChange={(event) => setNotes(event.target.value)} placeholder="Cash handover details" /></div>
           </div>

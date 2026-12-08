@@ -86,7 +86,6 @@ export function useDiaryOverview(month: string | null = null) {
   return useQuery({
     queryKey: ["diary", "overview", month ?? "current"],
     queryFn: () => api.get<DiaryOverview>(`/diary/admin/overview${month ? `?month=${encodeURIComponent(month)}` : ""}`),
-    placeholderData: (previous) => previous,
     refetchInterval: 5 * 60_000,
   });
 }
